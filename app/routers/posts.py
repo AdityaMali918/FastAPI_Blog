@@ -40,7 +40,7 @@ async def get_post(post_id: int, db: Annotated[AsyncSession, Depends(get_db)]):
     status_code=status.HTTP_201_CREATED,
 )
 async def create_post(post: PostCreate, db: Annotated[AsyncSession, Depends(get_db)]):
-    result = await db.execute(select(models.User).options(selectinload(models.Post.author)).where(models.User.id == post.user_id))
+    result = await db.execute(select(models.User).where(models.User.id == post.user_id))
     user = result.scalars().first()
     if not user:
         raise HTTPException(
@@ -51,10 +51,11 @@ async def create_post(post: PostCreate, db: Annotated[AsyncSession, Depends(get_
         title=post.title,
         content=post.content,
         user_id=post.user_id,
+        author=user
     )
     db.add(new_post)
     await db.commit()
-    await db.refresh(new_post)
+    await db.refresh(new_post, attribute_names=["author"])
     return new_post
 
 
