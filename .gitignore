@@ -6,9 +6,14 @@ dist/
 wheels/
 *.egg-info
 
+### dotenv ###
+.env
+
 # Virtual environments
 .venv
 
+### Database Files ###
+*.sqlite3
 *.db
 
 media
