@@ -40,7 +40,7 @@ class PostBase(BaseModel):
 
 
 class PostCreate(PostBase):
-    user_id: int #TEMPRORAY
+    pass
 
 
 class PostResponse(PostBase):
