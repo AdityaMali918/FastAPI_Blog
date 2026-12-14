@@ -9,35 +9,32 @@ from sqlalchemy.orm import selectinload
 from sqlalchemy.ext.asyncio import AsyncSession
 from PIL import UnidentifiedImageError
 
-from config import settings
 from starlette.concurrency import run_in_threadpool
 
-import models
-from database import get_db
-
-from schemas import ( 
-PostResponse, 
-UserCreate, 
-UserPrivate, 
-UserPublic,
-UserUpdate,
-PaginatedPostsResponse,
-Token,
-ForgotPasswordRequest,
-ChangePasswordRequest,
-ResetPasswordRequest
+from app.config import settings
+from app import models
+from app.database import get_db
+from app.schemas import (
+    PostResponse,
+    UserCreate,
+    UserPrivate,
+    UserPublic,
+    UserUpdate,
+    PaginatedPostsResponse,
+    Token,
+    ForgotPasswordRequest,
+    ChangePasswordRequest,
+    ResetPasswordRequest,
 )
-from image_utils import delete_profile_image, process_profile_image
-from email_utils import send_password_reset_email
-
-from auth import (
+from app.image_utils import delete_profile_image, process_profile_image
+from app.email_utils import send_password_reset_email
+from app.auth import (
     CurrentUser,
-    create_access_token, 
+    create_access_token,
     hash_password,
     verify_password,
     generate_reset_token,
-    hash_password,
-    hash_reset_token
+    hash_reset_token,
 )
 
 router = APIRouter()
@@ -140,7 +137,7 @@ async def reset_password(
             detail="Invalid or expired reset token",
         )
 
-    if reset_token.expires_at.replace(tzinfo=UTC) < datetime.now(UTC):
+    if reset_token.expires_at < datetime.now(UTC):
         await db.delete(reset_token)
         await db.commit()
         raise HTTPException(

@@ -10,9 +10,9 @@ from pwdlib import PasswordHash
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-import models
-from config import settings
-from database import get_db
+from app import models
+from app.database import get_db
+from app.config import settings
 
 
 password_hash = PasswordHash.recommended()

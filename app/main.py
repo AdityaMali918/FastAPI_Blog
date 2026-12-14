@@ -16,18 +16,14 @@ from sqlalchemy import select, func
 from sqlalchemy.orm import selectinload
 from sqlalchemy.ext.asyncio import AsyncSession
 
-import models
-from database import Base, engine, get_db
-from routers import posts, users
-
-from config import settings
+from app import models
+from app.database import engine, get_db
+from app.routers import posts, users
+from app.config import settings
 
 
 @asynccontextmanager
 async def lifespan(_app: FastAPI):
-    # startup: create tables, connect to Redis, load the ML model
-    async with engine.begin() as conn:
-        await conn.run_sync(Base.metadata.create_all)
     yield
     # Shutdown
     await engine.dispose()    

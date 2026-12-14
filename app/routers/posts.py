@@ -6,17 +6,16 @@ from sqlalchemy import func, select
 from sqlalchemy.orm import selectinload
 from sqlalchemy.ext.asyncio import AsyncSession
 
-import models
-from database import get_db
-from schemas import ( 
-PostCreate, 
-PostResponse, 
-PostUpdate,
-PaginatedPostsResponse
+from app import models
+from app.database import get_db
+from app.schemas import (
+    PostCreate,
+    PostResponse,
+    PostUpdate,
+    PaginatedPostsResponse,
 )
-
-from auth import CurrentUser
-from config import settings
+from app.auth import CurrentUser
+from app.config import settings
 
 router = APIRouter()
 

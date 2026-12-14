@@ -1,3 +1,4 @@
+import sys
 import asyncio
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
@@ -5,10 +6,10 @@ from pathlib import Path
 import httpx
 from sqlalchemy import delete, select, update
 
-import models
-from database import AsyncSessionLocal, engine
-from image_utils import PROFILE_PICS_DIR
-from main import app
+from app import models
+from app.database import AsyncSessionLocal, engine
+from app.image_utils import PROFILE_PICS_DIR
+from app.main import app
 
 POPULATE_IMAGES_DIR = Path("populate_images")
 
@@ -381,4 +382,9 @@ async def populate() -> None:
 
 
 if __name__ == "__main__":
+    if sys.platform == "win32":
+        asyncio.set_event_loop_policy(
+            asyncio.WindowsSelectorEventLoopPolicy()
+        )
+
     asyncio.run(populate())
