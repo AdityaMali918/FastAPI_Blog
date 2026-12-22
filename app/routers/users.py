@@ -1,6 +1,8 @@
 from typing import Annotated
 from datetime import timedelta, UTC, datetime
 
+from botocore.exceptions import ClientError
+
 from fastapi import APIRouter, Depends, HTTPException,BackgroundTasks, UploadFile, status, Query
 from fastapi.security import OAuth2PasswordRequestForm
 from sqlalchemy import func, select
@@ -26,7 +28,7 @@ from app.schemas import (
     ChangePasswordRequest,
     ResetPasswordRequest,
 )
-from app.image_utils import delete_profile_image, process_profile_image
+from app.image_utils import delete_profile_image, process_profile_image, upload_profile_image
 from app.email_utils import send_password_reset_email
 from app.auth import (
     CurrentUser,
@@ -194,7 +196,6 @@ async def change_password(
     return {"message": "Password changed successfully"}
 
 
-
 @router.post("/token", response_model = Token)
 async def login_for_access_token(
     form_data: Annotated[OAuth2PasswordRequestForm, Depends()],
@@ -289,6 +290,8 @@ async def get_user_posts(
         limit=limit,
         has_more=has_more,
     )
+
+
 @router.patch("/{user_id}", response_model=UserPrivate)
 async def update_user(
     user_id: int,
@@ -376,11 +379,11 @@ async def upload_profile_picture(
     user_id: int,
     file: UploadFile,
     current_user: CurrentUser,
-    db: Annotated[AsyncSession, Depends(get_db)]
+    db: Annotated[AsyncSession, Depends(get_db)],
 ):
     if current_user.id != user_id:
         raise HTTPException(
-            status_code= status.HTTP_403_FORBIDDEN,
+            status_code=status.HTTP_403_FORBIDDEN,
             detail="Not authorized to update this user's picture",
         )
 
@@ -389,15 +392,27 @@ async def upload_profile_picture(
     if len(content) > settings.max_upload_size_bytes:
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
-            detail=f"File too large. Maximum size is {settings.max_upload_size_bytes // (1024 * 1024)}MB"
+            detail=f"File too large. Maximum size is {settings.max_upload_size_bytes // (1024 * 1024)}MB",
         )
 
     try:
-        new_filename = await run_in_threadpool(process_profile_image, content)
+        processed_bytes, new_filename = await run_in_threadpool(
+            process_profile_image,
+            content,
+        )
     except UnidentifiedImageError as err:
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
             detail="Invalid image file. Please upload a valid image (JPEG, PNG, GIF, WebP).",
+        ) from err
+
+    # Upload to S3 (also runs in threadpool via async wrapper)
+    try:
+        await upload_profile_image(processed_bytes, new_filename)
+    except ClientError as err:
+        raise HTTPException(
+            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+            detail="Failed to upload image. Please try again.",
         ) from err
 
     old_filename = current_user.image_file
@@ -407,7 +422,7 @@ async def upload_profile_picture(
     await db.refresh(current_user)
 
     if old_filename:
-        delete_profile_image(old_filename)
+        await delete_profile_image(old_filename)
 
     return current_user
 
@@ -436,6 +451,6 @@ async def delete_user_picture(
     await db.commit()
     await db.refresh(current_user)
 
-    delete_profile_image(old_filename)
+    await delete_profile_image(old_filename)
 
-    return current_user    
+    return current_user

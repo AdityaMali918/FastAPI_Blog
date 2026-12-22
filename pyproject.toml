@@ -24,3 +24,9 @@ dependencies = [
 
 [project.scripts]
 fastapi-blog = "app:main"
+
+[dependency-groups]
+dev = [
+    "moto[s3]>=5.2.7",
+    "pytest>=9.2.0",
+]
